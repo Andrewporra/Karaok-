@@ -45,6 +45,8 @@ html.tv #micStatus{margin-top:1.4rem;font-size:1.6rem;padding:.6rem 1rem;border-
 html.tv #micStatus.ok{background:#0a7a32}
 html.tv #micStatus.bad{background:#a01818}
 html.tv #joinUrl{margin-top:1rem;font-size:1.25rem;color:#9aa3b5;word-break:break-all}
+html.tv #tip{margin-top:1.2rem;font-size:1.2rem;line-height:1.4;color:#9aa3b5}
+html.tv .item,html.tv #resBtns .btn{outline:none;cursor:pointer}
 html.tv #menu{list-style:none;height:100%;overflow:hidden}
 html.tv .item{padding:.8rem 1.2rem;margin-bottom:.6rem;background:#141824;
   border-left:.5rem solid #333;border-radius:.4rem}
@@ -174,6 +176,7 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     <div id="qr"></div>
     <div id="micStatus">Criando sala...</div>
     <div id="joinUrl"></div>
+    <div id="tip">Controle: ▲▼ escolhem · OK confirma.<br>Se aparecer um cursor (ponteiro) na tela, mova até o botão e clique em OK.</div>
   </div>
   <div id="homeRight">
     <ul id="menu"></ul>
@@ -653,7 +656,7 @@ if (window.KMODE === 'tv') {
     player: null, playerReady: false, ytCb: null, ytWait: 0,
     running: false, paused: false, isGuide: false, clock: null, endT: null, actx: null,
     frame: { v: 0, m: 0, r: 0, hz: 0, at: 0 }, trail: [],
-    raf: 0, lastDraw: 0, lastUi: 0, lastSend: 0, cdTimer: 0, lastScore: 0, toastT: 0
+    raf: 0, lastDraw: 0, lastUi: 0, lastSend: 0, cdTimer: 0, lastScore: 0, toastT: 0, lastAct: 0
   };
 
   var roll, rctx;
@@ -790,8 +793,26 @@ if (window.KMODE === 'tv') {
     li.className = 'item' + (cls ? ' ' + cls : '');
     var a = document.createElement('div'); a.className = 'it-title'; a.textContent = label; li.appendChild(a);
     if (sub) { var b = document.createElement('div'); b.className = 'it-sub'; b.textContent = sub; li.appendChild(b); }
+    // Focável + clicável: assim funciona nos DOIS modos do navegador da TV Samsung
+    // (modo foco com setas e modo ponteiro/cursor com OK) e também com mouse/toque.
+    li.setAttribute('tabindex', '0');
+    var idx = st.items.length;
+    li.addEventListener('focus', function () { markFocus(idx); });
+    li.addEventListener('click', function () { markFocus(idx); fire(fn); });
     ul.appendChild(li);
     st.items.push({ el: li, fn: fn });
+  }
+
+  // Evita disparo duplo (keydown + click sintético que alguns navegadores de TV geram)
+  function fire(fn) {
+    var n = Date.now();
+    if (n - st.lastAct < 400) return;
+    st.lastAct = n;
+    fn();
+  }
+  function markFocus(i) {
+    st.focus = i;
+    for (var k = 0; k < st.items.length; k++) st.items[k].el.classList.toggle('focused', k === i);
   }
   function addSep(ul, txt) {
     var li = document.createElement('li'); li.className = 'sep'; li.textContent = txt; ul.appendChild(li);
@@ -819,10 +840,12 @@ if (window.KMODE === 'tv') {
   }
 
   function setFocus(i) {
-    st.focus = i;
-    for (var k = 0; k < st.items.length; k++) st.items[k].el.classList.toggle('focused', k === i);
+    markFocus(i);
     var el = st.items[i] && st.items[i].el;
-    if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    if (!el) return;
+    // foco DOM real: mantém o navegador da TV no modo "foco" em vez de abrir o ponteiro
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    if (el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   }
 
   function loadSongs() { st.songs = FALLBACK_SONGS; renderHome(); }
@@ -1051,7 +1074,10 @@ if (window.KMODE === 'tv') {
   function setResFocus() {
     $('resBtn0').classList.toggle('focused', st.resFocus === 0);
     $('resBtn1').classList.toggle('focused', st.resFocus === 1);
+    try { $('resBtn' + st.resFocus).focus(); } catch (e) {}
   }
+  function goHome() { showScreen('home'); renderHome(); notifyPhone(); }
+  function resAct() { if (st.resFocus === 0) startSession(); else goHome(); }
 
   /* ------------------------------------------------ laço de desenho (HUD) */
   function loop() {
@@ -1134,7 +1160,7 @@ if (window.KMODE === 'tv') {
     if (st.screen === 'home') {
       if (k === 38) { if (st.focus > 0) setFocus(st.focus - 1); e.preventDefault(); }
       else if (k === 40) { if (st.focus < st.items.length - 1) setFocus(st.focus + 1); e.preventDefault(); }
-      else if (k === 13) { var it = st.items[st.focus]; if (it && !e.repeat) it.fn(); e.preventDefault(); }
+      else if (k === 13) { var it = st.items[st.focus]; if (it && !e.repeat) fire(it.fn); e.preventDefault(); }
     } else if (st.screen === 'play') {
       if (back || k === 413) { stopSession(); e.preventDefault(); }
       else if ((k === 13 || k === 415 || k === 19 || k === 10252) && !e.repeat) { togglePause(); e.preventDefault(); }
@@ -1143,8 +1169,8 @@ if (window.KMODE === 'tv') {
       else if (k === 39) { st.resFocus = 1; setResFocus(); e.preventDefault(); }
       else if (k === 13 && !e.repeat) {
         e.preventDefault();
-        if (st.resFocus === 0) startSession(); else { showScreen('home'); renderHome(); notifyPhone(); }
-      } else if (back) { showScreen('home'); renderHome(); notifyPhone(); e.preventDefault(); }
+        fire(resAct);
+      } else if (back) { goHome(); e.preventDefault(); }
     }
   });
 
@@ -1156,6 +1182,15 @@ if (window.KMODE === 'tv') {
   /* ----------------------------------------------------------------- init */
   function init() {
     roll = $('roll'); rctx = roll.getContext('2d');
+    // Botões do resultado e overlays: também respondem a clique/ponteiro
+    ['resBtn0', 'resBtn1'].forEach(function (id, n) {
+      var el = $(id);
+      el.setAttribute('tabindex', '0');
+      el.addEventListener('focus', function () { st.resFocus = n; $('resBtn0').classList.toggle('focused', n === 0); $('resBtn1').classList.toggle('focused', n === 1); });
+      el.addEventListener('click', function () { st.resFocus = n; fire(resAct); });
+    });
+    $('pauseNotice').addEventListener('click', function () { fire(togglePause); });
+    $('hud').addEventListener('click', function () { fire(togglePause); });
     $('fileIn').addEventListener('change', function () {
       var f = this.files && this.files[0];
       if (!f) return;

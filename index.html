@@ -58,7 +58,7 @@ html.tv .item.off{background:#2a2a2a;color:#8a8a8a}
 html.tv .item.focused{background:#ffd400;color:#000;border-left-color:#fff}
 html.tv .item.focused .it-sub{color:#222}
 html.tv .sep{font-size:1.4rem;letter-spacing:.2rem;color:#00e5ff;margin:1.2rem 0 .6rem}
-html.tv #hud{position:absolute;left:0;top:0;width:100%;height:8.5rem;background:#0b0e14;
+html.tv #hud{position:absolute;left:0;top:0;width:100%;height:13rem;background:#0b0e14;
   border-bottom:.2rem solid #222;display:flex;align-items:center;padding:0 1.5rem}
 html.tv .hud-box{margin-right:1.6rem}
 html.tv .hud-label{font-size:1.1rem;color:#9aa3b5;letter-spacing:.1rem}
@@ -72,14 +72,20 @@ html.tv #needle{position:absolute;top:0;left:50%;width:1rem;height:1.4rem;margin
   background:#888;border-radius:.5rem}
 html.tv #vol{width:20rem;height:.9rem;background:#222;margin-top:.8rem;border-radius:.45rem;overflow:hidden}
 html.tv #volFill{height:100%;width:0;background:#27e06a}
-html.tv #roll{width:40rem;height:7.5rem;display:block;border-radius:.4rem}
-html.tv #stage{position:absolute;left:0;right:0;top:8.5rem;bottom:0;background:#000}
+html.tv #roll{flex:1;width:0;min-width:0;height:11.5rem;display:block;border-radius:.4rem}
+html.tv #says{position:absolute;left:0;right:0;top:13rem;padding:.5rem 2rem .7rem;background:rgba(0,0,0,.74);z-index:7;text-align:center}
+html.tv #lyrLine{font-size:2.7rem;font-weight:800;line-height:1.25;color:#fff}
+html.tv #lyrLine2{font-size:1.8rem;color:#8d96a8;line-height:1.3}
+html.tv .lw-hit{color:#ffd400}
+html.tv .lw-miss{color:#6b7385}
+html.tv #saidLine{font-size:1.6rem;color:#00e5ff;margin-top:.3rem;min-height:2rem}
+html.tv #stage{position:absolute;left:0;right:0;top:13rem;bottom:0;background:#000}
 html.tv #playerWrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 html.tv #playerWrap iframe{width:100%;height:100%;border:0}
-html.tv #countdown{position:absolute;left:0;right:0;top:8.5rem;bottom:0;display:flex;
+html.tv #countdown{position:absolute;left:0;right:0;top:13rem;bottom:0;display:flex;
   align-items:center;justify-content:center;font-size:14rem;font-weight:800;
   color:#ffd400;background:rgba(0,0,0,.65)}
-html.tv #pauseNotice{position:absolute;left:0;right:0;top:8.5rem;bottom:0;display:flex;
+html.tv #pauseNotice{position:absolute;left:0;right:0;top:13rem;bottom:0;display:flex;
   flex-direction:column;align-items:center;justify-content:center;text-align:center;
   font-size:6rem;font-weight:800;background:rgba(0,0,0,.7)}
 html.tv #pauseNotice small{font-size:2rem;font-weight:400;color:#9aa3b5}
@@ -112,6 +118,7 @@ html.mic body{background:#0b0b10;color:#f2f4f8;font-family:system-ui,-apple-syst
 html.mic main{max-width:480px;margin:0 auto}
 html.mic h1{font-size:1.6rem;margin:6px 0 16px;color:#ffd400}
 html.mic .card{background:#151821;border-radius:14px;padding:16px;margin-bottom:14px}
+html.mic textarea{width:100%;font-size:1.1rem;padding:12px;border-radius:10px;border:1px solid #2a3040;background:#0e1118;color:#fff;margin-bottom:10px;box-sizing:border-box}
 html.mic .center{text-align:center}
 html.mic label{display:block;font-size:.95rem;color:#9aa3b5;margin-bottom:8px}
 html.mic label.mt{margin-top:16px}
@@ -214,11 +221,12 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
       <div id="gauge"><div class="mid"></div><div id="needle"></div></div>
       <div id="vol"><div id="volFill"></div></div>
     </div>
-    <canvas id="roll" width="800" height="150"></canvas>
+    <canvas id="roll" width="1400" height="230"></canvas>
   </div>
   <div id="stage">
     <div id="playerWrap"><div id="player"></div></div>
   </div>
+  <div id="says" class="hidden"><div id="lyrLine"></div><div id="lyrLine2"></div><div id="saidLine"></div></div>
   <div id="countdown" class="hidden"></div>
   <div id="pauseNotice" class="hidden">PAUSADO<br><small>Enter para continuar · Voltar para sair</small></div>
   <div id="phraseFb" class="hidden"></div>
@@ -252,6 +260,10 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     <label for="room">Código da sala (veja na TV)</label>
     <input id="room" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4"
            placeholder="0000" autocomplete="off">
+    <label id="lyrConsentWrap" hidden style="display:block;margin:10px 0;font-size:14px;line-height:1.4">
+      <input type="checkbox" id="lyrConsent">
+      Aceito que minha voz seja enviada a um servidor para reconhecer a letra. O áudio fica só na memória durante a transcrição e não é gravado.
+    </label>
     <button id="btnStart" class="primary">Conectar e ativar microfone</button>
     <p id="err" class="err"></p>
     <p class="hint">Dica: segure o celular perto da boca e use fones/volume baixo na TV para melhorar a pontuação.</p>
@@ -281,6 +293,14 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     <div class="card" id="phrCard" hidden>
       <label>Resumo por frase (onde errei)</label>
       <div id="phrList"></div>
+    </div>
+
+    <div class="card">
+      <label for="lyrText">Letra da música (opcional)</label>
+      <textarea id="lyrText" rows="6" placeholder="Cole aqui a letra, uma linha por verso"></textarea>
+      <input id="lyrFile" type="file" accept=".txt,.lrc,text/plain">
+      <button id="btnLyr" class="primary">Enviar letra para a TV</button>
+      <p id="lyrMsg" class="hint"></p>
     </div>
 
     <div class="card">
@@ -332,6 +352,8 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     ],
 
     SEND_INTERVAL_MS: 40,   // celular envia ~25 pacotes/s
+    // Nível 3: servidor de letra (server/karaoke_server.py). Ex.: 'wss://seu-servidor.com/ws'. null = usa o reconhecimento do navegador.
+    LYRIC_SERVER: null,
     LATENCY_MS: 180,        // compensação (rede + processamento + áudio da TV)
     MIN_HZ: 80,             // limites da voz humana para o detector
     MAX_HZ: 1000,
@@ -558,6 +580,7 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     this.voicedTime = 0; this.stabTime = 0; this.win = []; this.drone = [];
     // modo por notas
     this.noteTime = 0; this.hitTime = 0;
+    this.heard = [];  // palavras reconhecidas do celular: {t, w: [palavras normalizadas]}
     this.ns = [];   // estatística por nota: acerto, início (onset) e desvio médio de afinação
     if (map) for (var q = 0; q < map.notes.length; q++) this.ns.push({ hit: 0, onset: null, cs: 0, cv: 0 });
     this.info = { target: null, cents: null, grade: 0 };
@@ -573,11 +596,40 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     return -1;
   };
 
+  /** Recebe o texto reconhecido pelo celular, no instante t (tempo musical). */
+  Scorer.prototype.addWords = function (t, txt) {
+    var w = normWords(txt);
+    if (w.length) this.heard.push({ t: t, w: w });
+  };
+
   // RITMO: quão perto do início da nota a pessoa começou a cantar a nota certa
   function onsetScore(o) {
     if (o === null) return 0;
     var a = Math.abs(o);
     return a <= 0.2 ? 1 : (a <= 0.35 ? 0.7 : (a <= 0.6 ? 0.4 : 0.15));
+  }
+
+  // LETRA: normaliza palavras (minúsculas, sem acento/pontuação) e mede quantas da letra foram cantadas
+  function normWords(s) {
+    var t = String(s || '').toLowerCase();
+    try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+    t = t.replace(/[^a-z0-9 ]+/g, ' ').trim();
+    return t ? t.split(/\s+/) : [];
+  }
+  // LCS entre a letra e o que foi reconhecido: score = palavras certas / palavras da letra
+  function lyricMatch(lyric, heard) {
+    var n = lyric.length, m = heard.length, i, j, L = [];
+    if (!n) return { score: 1, missing: [] };
+    for (i = 0; i <= n; i++) { L.push(new Array(m + 1)); for (j = 0; j <= m; j++) L[i][j] = 0; }
+    for (i = 1; i <= n; i++) for (j = 1; j <= m; j++)
+      L[i][j] = lyric[i - 1] === heard[j - 1] ? L[i - 1][j - 1] + 1 : Math.max(L[i - 1][j], L[i][j - 1]);
+    var ok = new Array(n), missing = []; i = n; j = m;
+    while (i > 0 && j > 0) {
+      if (lyric[i - 1] === heard[j - 1]) { ok[i - 1] = true; i--; j--; }
+      else if (L[i - 1][j] >= L[i][j - 1]) i--; else j--;
+    }
+    for (i = 0; i < n; i++) if (!ok[i]) missing.push(lyric[i]);
+    return { score: L[n][m] / n, missing: missing };
   }
 
   /** Resultado de uma frase do mapa: afinação, ritmo, estrelas (0-5) e dica de "onde errei". */
@@ -590,18 +642,31 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
       if (S.onset === null) missed++; else { on += S.onset; onN++; }
     }
     var pitch = tot ? clamp01(hit / tot) : 0, rhythm = rs / ph.idx.length;
-    var score = 0.75 * pitch + 0.25 * rhythm, stars = Math.max(0, Math.min(5, Math.round(score * 5)));
+    // letra: só entra se o reconhecimento de fala estiver ativo nesta música e a frase tiver texto
+    var lyr = null, missing = [], ptxt = normWords(ph.text);
+    if (this.heard.length && ptxt.length) {
+      var hw = [], hk;
+      for (hk = 0; hk < this.heard.length; hk++) {
+        var hh = this.heard[hk];
+        if (hh.t >= ph.t0 - 0.5 && hh.t <= ph.t1 + 1.5) hw = hw.concat(hh.w);
+      }
+      var lm = lyricMatch(ptxt, hw);
+      lyr = lm.score; missing = lm.missing;
+    }
+    var score = lyr === null ? 0.75 * pitch + 0.25 * rhythm : 0.6 * pitch + 0.2 * rhythm + 0.2 * lyr;
+    var stars = Math.max(0, Math.min(5, Math.round(score * 5)));
     var avgC = cv > 0 ? cs / cv * 100 : null, avgOn = onN ? on / onN : null, parts = [];
     if (cv < tot * 0.2) parts.push('quase sem voz');
     else {
       if (avgC !== null && avgC > 35) parts.push('afinação alta (agudo)');
       else if (avgC !== null && avgC < -35) parts.push('afinação baixa (grave)');
       else if (pitch < 0.5) parts.push('afinação instável');
+      if (lyr !== null && lyr < 0.5 && missing.length) parts.push('faltou: ' + missing.slice(0, 3).join(', '));
       if (avgOn !== null && avgOn > 0.25) parts.push('entrou atrasado');
       else if (avgOn !== null && avgOn < -0.25) parts.push('entrou adiantado');
       if (missed * 2 >= ph.idx.length) parts.push('faltaram notas');
     }
-    return { i: k, t0: ph.t0, t1: ph.t1, text: ph.text, pitch: pitch, rhythm: rhythm, score: score, stars: stars,
+    return { i: k, t0: ph.t0, t1: ph.t1, text: ph.text, pitch: pitch, rhythm: rhythm, lyric: lyr, score: score, stars: stars,
       hint: parts.length ? parts.join(' · ') : (stars >= 4 ? 'ótima!' : 'ok') };
   };
 
@@ -685,6 +750,15 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
       for (q = 0; q < this.ns.length; q++) rs += onsetScore(this.ns[q].onset);
       var pf = clamp01(this.hitTime / tot), rh = rs / this.ns.length;
       r.total = Math.round(100 * (0.75 * pf + 0.25 * rh));      // 75% afinação + 25% ritmo
+      if (withPhrases && this.heard.length) {
+        var ly = 0, lyN = 0, pq;
+        for (pq = 0; pq < this.map.phrases.length; pq++) {
+          var pr = this.phraseResult(pq);
+          if (pr.lyric !== null) { ly += pr.lyric; lyN++; }
+        }
+        if (lyN) r.total = Math.round(100 * (0.6 * pf + 0.2 * rh + 0.2 * (ly / lyN)));   // com letra: 60/20/20
+        r.lyric = lyN ? ly / lyN : null;
+      }
       r.pitch = pf; r.rhythm = rh;
       r.hitSec = this.hitTime;
       r.noteSec = tot;
@@ -715,7 +789,7 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     return 'Aquecendo a voz...';
   }
 
-  w.KScoring = { Scorer: Scorer, prepareMap: prepareMap, rating: rating };
+  w.KScoring = { Scorer: Scorer, prepareMap: prepareMap, rating: rating, normWords: normWords, lyricMatch: lyricMatch };
 })(window);
 
 </script>
@@ -852,6 +926,27 @@ if (window.KMODE === 'tv') {
   function onMessage(d) {
     if (!d || !d.k) return;
     if (d.k === 'p') { onFrame(d); return; }
+    if (d.k === 'w') {
+      if (typeof d.txt !== 'string') return;
+      var fin = d.f !== 0;                       // f:0 = parcial (ainda falando); sem f = final
+      if (st.screen === 'play') showSaid(d.txt);
+      if (st.screen === 'play' && st.running && !st.paused) {
+        var hw = S.normWords(d.txt), L = st.lyr;
+        if (L) {
+          if (hw.length < L.consumed) L.consumed = 0;
+          lyrFeed(hw.slice(L.consumed)); L.consumed = fin ? 0 : hw.length; lyrRender();
+        }
+        if (fin && st.clock && st.scorer) st.scorer.addWords(st.clock() - CFG.LATENCY_MS / 1000, d.txt);
+      }
+      return;
+    }
+    if (d.k === 'lyrics') {
+      st.lyr = lyrParse(d.text);
+      toast(st.lyr.lines.length ? 'Letra recebida ✓ (' + st.lyr.lines.length + ' linhas)' : 'A letra veio vazia');
+      if (!st.lyr.lines.length) st.lyr = null;
+      lyrRender(); updateSays();
+      return;
+    }
     if (d.k === 'load') {
       if (st.screen === 'play') return;
       var id = U.parseYouTubeId(d.id);
@@ -982,6 +1077,8 @@ if (window.KMODE === 'tv') {
 
   /* ------------------------------------------------------------- sessão */
   function layoutPlayer() {
+    var rc = $('roll');
+    if (rc.clientWidth > 50 && rc.clientHeight > 20) { rc.width = rc.clientWidth; rc.height = rc.clientHeight; }
     var hudH = $('hud').offsetHeight || 170;
     var availH = window.innerHeight - hudH, availW = window.innerWidth;
     var h = availH, w = Math.round(h * 16 / 9);
@@ -1004,6 +1101,7 @@ if (window.KMODE === 'tv') {
     st.info = { target: null, cents: null, grade: 0 };
     st.trail = []; st.lastScore = 0; st.paused = false; st.running = false;
     st.phIdx = 0; $('phraseFb').classList.add('hidden');
+    lyrReset();
     showScreen('play'); layoutPlayer();
     setText('hudScore', '0');
     $('pauseNotice').classList.add('hidden');
@@ -1166,6 +1264,9 @@ if (window.KMODE === 'tv') {
       lines.push('Presença de voz: ' + Math.round(r.presence * 100) + '%   ·   Estabilidade da afinação: ' + Math.round(r.stability * 100) + '%');
       lines.push('Tempo cantando: ' + Math.round(r.voicedSec) + ' s');
     }
+    if (st.lyr && st.lyr.flat.length && st.lyr.hits > 0) {
+      lines.push('Letra: ' + st.lyr.hits + ' de ' + st.lyr.flat.length + ' palavras reconhecidas (' + Math.round(100 * st.lyr.hits / st.lyr.flat.length) + '%)');
+    }
     var box = $('resDetail'); box.innerHTML = '';
     lines.forEach(function (l) { var d = document.createElement('div'); d.textContent = l; box.appendChild(d); });
     renderPhrases(r.phrases);
@@ -1173,6 +1274,74 @@ if (window.KMODE === 'tv') {
     showScreen('result');
     var ph = (r.phrases || []).map(function (p) { return { x: phLabel(p), s: p.stars, h: p.hint }; });
     sendToPhone({ k: 'st', st: 'ended', s: r.total, title: st.song.title, ph: ph });
+  }
+
+  /* ---------- letra da música: acompanha o que foi cantado ---------- */
+  function lyrParse(text) {
+    var lines = [], flat = [];
+    String(text || '').split(/\r?\n/).forEach(function (raw) {
+      var s = raw.replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, '').trim();   // tira marcas de tempo .lrc
+      if (!s || /^\[[^\]]*\]$/.test(s)) return;                              // vazias e rótulos tipo [Refrão]
+      var words = s.split(/\s+/), li = lines.length;
+      lines.push(words);
+      words.forEach(function (w) { var n = S.normWords(w); flat.push({ l: li, n: n.length ? n[0] : '' }); });
+    });
+    return { text: String(text || ''), lines: lines, flat: flat, hit: [], p: 0, miss: 0, consumed: 0, hits: 0 };
+  }
+  function lyrEq(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, d = 0;                         // aceita uma letra diferente, a mais ou a menos
+    while (i < a.length && j < b.length) {
+      if (a.charAt(i) === b.charAt(j)) { i++; j++; continue; }
+      if (++d > 1) return false;
+      if (a.length === b.length) { i++; j++; } else if (a.length > b.length) i++; else j++;
+    }
+    return d + (a.length - i) + (b.length - j) <= 1;
+  }
+  function lyrFeed(words) {
+    var L = st.lyr; if (!L || !L.flat.length) return;
+    var N = L.flat.length;
+    words.forEach(function (w) {
+      var reach = L.miss >= 3 ? 40 : 8, q, found = -1;   // depois de 3 erros seguidos, procura mais longe
+      for (q = L.p; q < N && q <= L.p + reach; q++) if (lyrEq(L.flat[q].n, w)) { found = q; break; }
+      if (found < 0) { L.miss++; return; }
+      L.hit[found] = true; L.hits++; L.p = found + 1; L.miss = 0;
+    });
+  }
+  function lyrRender() {
+    var L = st.lyr, b1 = $('lyrLine'), b2 = $('lyrLine2');
+    b1.innerHTML = ''; b2.innerHTML = '';
+    if (!L || !L.lines.length) return;
+    var cur = L.flat[Math.min(L.p, L.flat.length - 1)].l;
+    function paint(el, li) {
+      if (li >= L.lines.length) return;
+      var base = 0, k;
+      for (k = 0; k < li; k++) base += L.lines[k].length;
+      L.lines[li].forEach(function (w, wi) {
+        var sp = document.createElement('span'), g = base + wi;
+        sp.textContent = w + ' ';
+        sp.className = L.hit[g] ? 'lw-hit' : (g < L.p ? 'lw-miss' : '');
+        el.appendChild(sp);
+      });
+    }
+    paint(b1, cur); paint(b2, cur + 1);
+  }
+  function updateSays() {
+    var has = (st.lyr && st.lyr.lines.length) || $('saidLine').textContent;
+    $('says').classList.toggle('hidden', !has);
+  }
+  function showSaid(txt) {
+    $('saidLine').textContent = txt ? '🎤 ' + txt : '';
+    updateSays();
+    clearTimeout(st.saidT);
+    st.saidT = setTimeout(function () { $('saidLine').textContent = ''; updateSays(); }, 5000);
+  }
+  function lyrReset() {
+    if (st.lyr) st.lyr = lyrParse(st.lyr.text);
+    $('saidLine').textContent = '';
+    lyrRender(); updateSays();
   }
 
   /* ---------- feedback por frase ---------- */
@@ -1231,36 +1400,53 @@ if (window.KMODE === 'tv') {
   }
 
   function drawHud(t, now) {
-    var W = roll.width, H = roll.height, PAST = 2.5, FUT = 4, span = PAST + FUT;
-    var map = st.song && st.song.map;
-    rctx.fillStyle = '#10131a'; rctx.fillRect(0, 0, W, H);
-    rctx.fillStyle = '#1d2230';
-    var i;
-    for (i = 0; i < 12; i++) rctx.fillRect(0, Math.round(H - (i + 0.5) / 12 * H), W, 1);
-
-    function X(tt) { return (tt - (t - PAST)) / span * W; }
-    function Y(m) { var pc = ((m % 12) + 12) % 12; return H - (pc + 0.5) / 12 * H; }
-
+    var W = roll.width, H = roll.height, PAST = 2.5, FUT = 5, span = PAST + FUT, LBL = Math.round(W * 0.045);
+    var map = st.song && st.song.map, rows = 12, rh = H / rows, i;
+    var BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 }, NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    function X(tt) { return LBL + (tt - (t - PAST)) / span * (W - LBL); }
+    function Y(m) { var pc = ((m % 12) + 12) % 12; return H - (pc + 0.5) * rh; }
+    // fundo: linhas das 12 notas, teclas pretas mais escuras
+    for (i = 0; i < rows; i++) {
+      var yt = H - (i + 1) * rh;
+      rctx.fillStyle = BLACK[i] ? '#0b0e15' : '#171c29'; rctx.fillRect(0, yt, W, rh);
+      rctx.fillStyle = '#252d40'; rctx.fillRect(0, yt, W, 1);
+    }
+    rctx.save(); rctx.beginPath(); rctx.rect(LBL, 0, W - LBL, H); rctx.clip();
     if (map) {
       for (i = 0; i < map.notes.length; i++) {
         var n = map.notes[i];
         if (n.t + n.d < t - PAST || n.t > t + FUT) continue;
-        var active = t >= n.t && t < n.t + n.d;
-        rctx.fillStyle = active ? '#ffd400' : '#8a7a10';
-        rctx.fillRect(X(n.t), Y(n.m) - 9, Math.max(4, X(n.t + n.d) - X(n.t)), 18);
+        var act = t >= n.t && t < n.t + n.d;
+        rctx.fillStyle = act ? '#ffd400' : '#b89b00';
+        rctx.fillRect(X(n.t), Y(n.m) - rh * 0.4, Math.max(5, X(n.t + n.d) - X(n.t)), rh * 0.8);
       }
     }
     while (st.trail.length && st.trail[0].t < t - PAST - 1) st.trail.shift();
-    rctx.fillStyle = '#00e5ff';
+    rctx.strokeStyle = '#00e5ff'; rctx.lineWidth = Math.max(4, rh * 0.32); rctx.lineCap = 'round'; rctx.lineJoin = 'round';
+    rctx.beginPath();
+    var prev = null;
     for (i = 0; i < st.trail.length; i++) {
       var p = st.trail[i];
-      if (p.m === null || p.t < t - PAST || p.t > t + FUT) continue;
-      rctx.fillRect(X(p.t) - 3, Y(p.m) - 3, 6, 6);
+      if (p.m === null || p.t < t - PAST || p.t > t + FUT) { prev = null; continue; }
+      var px0 = X(p.t), py0 = Y(p.m);
+      if (prev && p.t - prev.t < 0.15 && Math.abs(py0 - prev.y) < rh * 6) rctx.lineTo(px0, py0);
+      else { rctx.moveTo(px0, py0); rctx.lineTo(px0 + 0.1, py0); }
+      prev = { t: p.t, y: py0 };
     }
-    rctx.fillStyle = '#ffffff'; rctx.fillRect(Math.round(W * PAST / span) - 1, 0, 3, H);
+    rctx.stroke();
+    rctx.fillStyle = '#ffffff'; rctx.fillRect(Math.round(X(t)) - 1, 0, 3, H);
+    rctx.restore();
+    // nomes das notas na lateral
+    rctx.fillStyle = '#0b0e14'; rctx.fillRect(0, 0, LBL, H);
+    rctx.font = 'bold ' + Math.round(rh * 0.62) + 'px sans-serif'; rctx.textBaseline = 'middle'; rctx.textAlign = 'left';
+    for (i = 0; i < rows; i++) {
+      rctx.fillStyle = BLACK[i] ? '#6f7890' : '#c8d0e0';
+      rctx.fillText(NAMES[i], 6, H - (i + 0.5) * rh);
+    }
 
     // medidores
     var fr = st.frame, fresh = (now - fr.at) < 300, voiced = fresh && fr.v;
+    if (voiced) { rctx.fillStyle = '#ffffff'; rctx.beginPath(); rctx.arc(X(t), Y(fr.m), rh * 0.3, 0, 6.2832); rctx.fill(); }
     setText('hudNote', voiced ? P.midiName(fr.m) : '–');
     setText('hudHz', voiced ? Math.round(fr.hz) + ' Hz' : ' ');
     var tgt = st.info.target;
@@ -1281,7 +1467,7 @@ if (window.KMODE === 'tv') {
     }
 
     // fim de uma frase (+0,4 s de margem): mostra estrelas e dica
-    if (map && map.phrases && st.phIdx < map.phrases.length && t > map.phrases[st.phIdx].t1 + 0.4) {
+    if (map && map.phrases && st.phIdx < map.phrases.length && t > map.phrases[st.phIdx].t1 + 1.6) {
       showPhraseFb(st.scorer.phraseResult(st.phIdx));
       st.phIdx++;
     }
@@ -1470,6 +1656,85 @@ if (window.KMODE === 'mic') {
     }
   }
 
+  /* ---------- letra: reconhecimento de fala do navegador (Chrome/Android) ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null, recOn = false;
+  var lyrMode = null, lyrWs = null, lyrSrc = null, lyrProc = null, lyrGain = null;
+  // nível 3 se o servidor estiver configurado e a pessoa aceitou o aviso; senão, navegador (nível 2)
+  function startLyrics() {
+    var c = $('lyrConsent');
+    if (CFG.LYRIC_SERVER && c && c.checked && startServerLyrics()) return;
+    startBrowserLyrics();
+  }
+
+  function startServerLyrics() {
+    if (!actx || !stream || !window.WebSocket) return false;
+    var ws;
+    try { ws = new WebSocket(CFG.LYRIC_SERVER); } catch (e) { return false; }
+    lyrWs = ws; lyrMode = 'server';
+    var pos = 0, out = [], ratio = actx.sampleRate / 16000;
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = function () {
+      ws.send(JSON.stringify({ k: 'start', lang: 'pt' }));
+      lyrSrc = actx.createMediaStreamSource(stream);
+      lyrProc = actx.createScriptProcessor(4096, 1, 1);
+      lyrGain = actx.createGain(); lyrGain.gain.value = 0;
+      lyrProc.onaudioprocess = function (ev) {
+        var inp = ev.inputBuffer.getChannelData(0), n = inp.length, i;
+        while (pos < n) { out.push(inp[Math.floor(pos)]); pos += ratio; }   // reamostra para 16 kHz
+        pos -= n;
+        while (out.length >= 1600) {                                        // 100 ms por envio
+          var buf = new Int16Array(1600);
+          for (i = 0; i < 1600; i++) {
+            var v = Math.max(-1, Math.min(1, out[i]));
+            buf[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+          }
+          out.splice(0, 1600);
+          if (ws.readyState === 1) ws.send(buf.buffer);
+        }
+      };
+      lyrSrc.connect(lyrProc); lyrProc.connect(lyrGain); lyrGain.connect(actx.destination);
+    };
+    ws.onmessage = function (e) {
+      var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      if (d.k === 'txt' && d.txt && conn && conn.open) conn.send({ k: 'w', txt: String(d.txt) });
+    };
+    ws.onclose = ws.onerror = function () {
+      if (lyrMode !== 'server') return;          // parada intencional ou já tratada
+      toast('Servidor de letra indisponível: usando o reconhecimento do celular');
+      stopLyrics();
+      startBrowserLyrics();
+    };
+    return true;
+  }
+
+  function startBrowserLyrics() {
+    if (!SR || recOn) return;
+    try {
+      rec = new SR();
+      rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = function (e) {
+        var part = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var tx = String(e.results[i][0].transcript || '');
+          if (e.results[i].isFinal) { if (conn && conn.open) conn.send({ k: 'w', txt: tx, f: 1 }); part = ''; }
+          else part += tx;
+        }
+        if (part && conn && conn.open) conn.send({ k: 'w', txt: part, f: 0 });
+      };
+      rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') recOn = false; };
+      rec.onend = function () { if (recOn) { try { rec.start(); } catch (err) { recOn = false; } } };
+      rec.start(); recOn = true;
+    } catch (e) { recOn = false; }
+  }
+  function stopLyrics() {
+    recOn = false;
+    if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
+    lyrMode = null;
+    if (lyrWs) { try { lyrWs.close(); } catch (e) {} lyrWs = null; }
+    if (lyrProc) { try { lyrProc.disconnect(); lyrSrc.disconnect(); lyrGain.disconnect(); } catch (e) {} lyrProc = null; }
+  }
+
   /* ---------- conexão PeerJS ---------- */
   function connect(code) {
     room = code;
@@ -1524,11 +1789,12 @@ if (window.KMODE === 'mic') {
   function send(o) { if (conn && conn.open) { conn.send(o); return true; } return false; }
 
   /* ---------- eventos ---------- */
+  if (window.KCFG && KCFG.LYRIC_SERVER) $('lyrConsentWrap').hidden = false;
   $('btnStart').addEventListener('click', function () {
     var code = ($('room').value || '').replace(/\D/g, '');
     if (code.length !== 4) { showErr('Digite o código de 4 dígitos que aparece na TV.'); return; }
     showErr('');
-    startMic().then(function () { connect(code); }).catch(function (e) { showErr(micError(e)); });
+    startMic().then(function () { connect(code); startLyrics(); }).catch(function (e) { showErr(micError(e)); });
   });
 
   $('btnYt').addEventListener('click', function () {
@@ -1550,6 +1816,18 @@ if (window.KMODE === 'mic') {
     rd.readAsText(f);
   });
 
+  $('btnLyr').addEventListener('click', function () {
+    var t = $('lyrText').value.trim();
+    if (!t) { $('lyrMsg').textContent = 'Cole a letra primeiro.'; return; }
+    $('lyrMsg').textContent = send({ k: 'lyrics', text: t.slice(0, 20000) }) ? 'Letra enviada à TV ✓' : 'Sem conexão com a TV.';
+  });
+  $('lyrFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { $('lyrText').value = String(rd.result || ''); $('lyrMsg').textContent = 'Arquivo lido. Toque em enviar.'; };
+    rd.readAsText(f);
+  });
   $('btnToggle').addEventListener('click', function () { send({ k: 'cmd', a: 'toggle' }); });
   $('btnStop').addEventListener('click', function () { send({ k: 'cmd', a: 'stop' }); });
 

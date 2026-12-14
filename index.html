@@ -78,6 +78,7 @@ html.tv #lyrLine{font-size:2.7rem;font-weight:800;line-height:1.25;color:#fff}
 html.tv #lyrLine2{font-size:1.8rem;color:#8d96a8;line-height:1.3}
 html.tv .lw-hit{color:#ffd400}
 html.tv .lw-miss{color:#6b7385}
+html.tv #srLine{font-size:1.4rem;color:#ffb74d}
 html.tv #saidLine{font-size:1.6rem;color:#00e5ff;margin-top:.3rem;min-height:2rem}
 html.tv #stage{position:absolute;left:0;right:0;top:13rem;bottom:0;background:#000}
 html.tv #playerWrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
@@ -226,7 +227,7 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
   <div id="stage">
     <div id="playerWrap"><div id="player"></div></div>
   </div>
-  <div id="says" class="hidden"><div id="lyrLine"></div><div id="lyrLine2"></div><div id="saidLine"></div></div>
+  <div id="says" class="hidden"><div id="lyrLine"></div><div id="lyrLine2"></div><div id="saidLine"></div><div id="srLine"></div></div>
   <div id="countdown" class="hidden"></div>
   <div id="pauseNotice" class="hidden">PAUSADO<br><small>Enter para continuar · Voltar para sair</small></div>
   <div id="phraseFb" class="hidden"></div>
@@ -264,6 +265,12 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
       <input type="checkbox" id="lyrConsent">
       Aceito que minha voz seja enviada a um servidor para reconhecer a letra. O áudio fica só na memória durante a transcrição e não é gravado.
     </label>
+    <div id="modeBox" style="margin:10px 0;font-size:15px;line-height:1.5">
+      <label style="display:block"><input type="radio" name="cmode" value="both" checked> Afinação + fala (tenta os dois)</label>
+      <label style="display:block"><input type="radio" name="cmode" value="pitch"> Só afinação (rolo de piano)</label>
+      <label style="display:block"><input type="radio" name="cmode" value="speech"> Só reconhecer fala (letra)</label>
+      <p class="hint">No Android, ouvir a fala costuma tirar o microfone da afinação. Para ter os dois com certeza, use 2 celulares: um em “Só afinação” e outro em “Só fala”.</p>
+    </div>
     <button id="btnStart" class="primary">Conectar e ativar microfone</button>
     <p id="err" class="err"></p>
     <p class="hint">Dica: segure o celular perto da boca e use fones/volume baixo na TV para melhorar a pontuação.</p>
@@ -280,6 +287,7 @@ html.tv #micApp,html.tv #chooser,html.mic #tvApp,html.mic #chooser,html.choose #
     </div>
 
     <div class="card">
+      <div class="row between"><span>Fala</span><b id="srInfo" style="font-size:.95rem;text-align:right">–</b></div>
       <div class="row between"><span>Estado da TV</span><b id="tvState">–</b></div>
       <div class="row between"><span>Música</span><b id="tvTitle">–</b></div>
       <div class="row between"><span>Pontuação</span><b id="tvScore" class="score">0</b></div>
@@ -895,14 +903,19 @@ if (window.KMODE === 'tv') {
     peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
     peer.on('connection', function (conn) {
       conn.on('open', function () {
-        if (st.conn && st.conn !== conn) { try { st.conn.close(); } catch (e) {} }
+        st.conns = (st.conns || []).filter(function (c) { return c.open && c !== conn; });
+        st.conns.push(conn);
+        while (st.conns.length > 4) { try { st.conns.shift().close(); } catch (e) {} }   // no máximo 4 celulares
         st.conn = conn;
-        setMicStatus('Celular conectado ✓', 'ok');
+        setMicStatus(st.conns.length > 1 ? st.conns.length + ' celulares conectados ✓' : 'Celular conectado ✓', 'ok');
         notifyPhone();
       });
       conn.on('data', onMessage);
       var lost = function () {
-        if (st.conn === conn) { st.conn = null; setMicStatus('Celular desconectado', 'bad'); }
+        st.conns = (st.conns || []).filter(function (c) { return c !== conn; });
+        if (st.conn === conn) st.conn = st.conns.length ? st.conns[st.conns.length - 1] : null;
+        if (!st.conns.length) setMicStatus('Celular desconectado', 'bad');
+        else setMicStatus(st.conns.length > 1 ? st.conns.length + ' celulares conectados ✓' : 'Celular conectado ✓', 'ok');
       };
       conn.on('close', lost);
       conn.on('error', lost);
@@ -910,7 +923,8 @@ if (window.KMODE === 'tv') {
   }
 
   function sendToPhone(obj) {
-    if (st.conn && st.conn.open) { try { st.conn.send(obj); } catch (e) {} }
+    var cs = st.conns || [], i;
+    for (i = 0; i < cs.length; i++) if (cs[i].open) { try { cs[i].send(obj); } catch (e) {} }
   }
   function notifyPhone() {
     var s = st.song;
@@ -938,6 +952,12 @@ if (window.KMODE === 'tv') {
         }
         if (fin && st.clock && st.scorer) st.scorer.addWords(st.clock() - CFG.LATENCY_MS / 1000, d.txt);
       }
+      return;
+    }
+    if (d.k === 'sr') {                           // estado do reconhecimento de fala no celular
+      $('srLine').textContent = d.s === 'on' ? '🎤 ouvindo — fale ou cante' : (d.m ? '⚠ ' + d.m : '');
+      $('srLine').style.color = d.s === 'on' ? '#7cf29a' : '#ffb74d';
+      updateSays();
       return;
     }
     if (d.k === 'lyrics') {
@@ -1329,7 +1349,7 @@ if (window.KMODE === 'tv') {
     paint(b1, cur); paint(b2, cur + 1);
   }
   function updateSays() {
-    var has = (st.lyr && st.lyr.lines.length) || $('saidLine').textContent;
+    var has = (st.lyr && st.lyr.lines.length) || $('saidLine').textContent || $('srLine').textContent;
     $('says').classList.toggle('hidden', !has);
   }
   function showSaid(txt) {
@@ -1616,6 +1636,7 @@ if (window.KMODE === 'mic') {
       video: false
     }).then(function (s) {
       stream = s;
+      try { s.getAudioTracks()[0].onmute = function () { if (recOn) srConflict(); }; } catch (e) {}
       var src = actx.createMediaStreamSource(s);
       analyser = actx.createAnalyser();
       analyser.fftSize = 2048;
@@ -1637,6 +1658,7 @@ if (window.KMODE === 'mic') {
     analyser.getFloatTimeDomainData(buf);
     var r = P.rms(buf), v = 0, hz = 0, m = 0;
     if (cal) cal.max = Math.max(cal.max, r);
+    if (r > 0.002) lastLoudAt = Date.now();
 
     if (r >= gate) {
       var d = P.detect(buf, actx.sampleRate, CFG.MIN_HZ, CFG.MAX_HZ);
@@ -1708,11 +1730,24 @@ if (window.KMODE === 'mic') {
     return true;
   }
 
+  var cmode = 'both', lastSr = null, lastLoudAt = 0, srWarned = false, srRetryT = 0;
+  function setSr(kind, msg) {
+    lastSr = { k: 'sr', s: kind, m: msg || '' };
+    var el = $('srInfo'); if (el) el.textContent = msg || '–';
+    if (conn && conn.open) { try { conn.send(lastSr); } catch (e) {} }
+  }
+  function srConflict() {
+    if (srWarned || cmode !== 'both') return;
+    srWarned = true;
+    setSr('err', 'Este celular não mede afinação e ouve a fala ao mesmo tempo. Use 2 celulares: um em “Só afinação”, outro em “Só fala”.');
+  }
   function startBrowserLyrics() {
-    if (!SR || recOn) return;
+    if (recOn) return;
+    if (!SR) { setSr('err', 'Este navegador não reconhece fala. Abra no Chrome do Android.'); return; }
     try {
       rec = new SR();
-      rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true;
+      rec.lang = 'pt-BR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+      rec.onstart = function () { setSr('on', 'Ouvindo… fale ou cante'); };
       rec.onresult = function (e) {
         var part = '';
         for (var i = e.resultIndex; i < e.results.length; i++) {
@@ -1721,14 +1756,30 @@ if (window.KMODE === 'mic') {
           else part += tx;
         }
         if (part && conn && conn.open) conn.send({ k: 'w', txt: part, f: 0 });
+        var el = $('srInfo'); if (el) el.textContent = '“' + (part || '…').slice(-40) + '”';
+        if (cmode === 'both' && Date.now() - lastLoudAt > 3000) srConflict();   // reconheceu fala, mas o microfone da afinação ficou mudo
       };
-      rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') recOn = false; };
-      rec.onend = function () { if (recOn) { try { rec.start(); } catch (err) { recOn = false; } } };
-      rec.start(); recOn = true;
-    } catch (e) { recOn = false; }
+      rec.onerror = function (e) {
+        var c = e && e.error;
+        if (c === 'no-speech' || c === 'aborted') return;                  // normal: silêncio ou reinício
+        if (c === 'not-allowed' || c === 'service-not-allowed') { recOn = false; setSr('err', 'Permissão negada para reconhecer fala. Libere o microfone para este site.'); }
+        else if (c === 'network') setSr('err', 'Sem internet: o reconhecimento de fala precisa de conexão.');
+        else if (c === 'audio-capture') setSr('err', 'O microfone está ocupado e não pôde ser usado para reconhecer a fala.');
+        else setSr('err', 'Erro no reconhecimento de fala (' + c + ').');
+      };
+      rec.onend = function () {
+        if (!recOn) return;
+        clearTimeout(srRetryT);
+        srRetryT = setTimeout(function () {                              // reinicia sem laço apertado
+          if (!recOn) return;
+          try { rec.start(); } catch (err) { setSr('err', 'Não consegui reiniciar o reconhecimento de fala.'); }
+        }, 300);
+      };
+      recOn = true; rec.start();
+    } catch (e) { recOn = false; setSr('err', 'Não consegui iniciar o reconhecimento de fala.'); }
   }
   function stopLyrics() {
-    recOn = false;
+    recOn = false; clearTimeout(srRetryT);
     if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
     lyrMode = null;
     if (lyrWs) { try { lyrWs.close(); } catch (e) {} lyrWs = null; }
@@ -1760,7 +1811,7 @@ if (window.KMODE === 'mic') {
     if (!peer || peer.destroyed || !peer.open) return;
     if (conn && conn.open) return;
     conn = peer.connect(CFG.PEER_PREFIX + room, { serialization: 'json', reliable: false });
-    conn.on('open', function () { setStatus('Conectado à TV ✓', 'ok'); });
+    conn.on('open', function () { setStatus('Conectado à TV ✓', 'ok'); if (lastSr) { try { conn.send(lastSr); } catch (e) {} } });
     conn.on('data', onTvMsg);
     var lost = function () { setStatus('Conexão perdida. Reconectando...', 'warn'); conn = null; scheduleRedial(); };
     conn.on('close', lost);
@@ -1794,7 +1845,16 @@ if (window.KMODE === 'mic') {
     var code = ($('room').value || '').replace(/\D/g, '');
     if (code.length !== 4) { showErr('Digite o código de 4 dígitos que aparece na TV.'); return; }
     showErr('');
-    startMic().then(function () { connect(code); startLyrics(); }).catch(function (e) { showErr(micError(e)); });
+    var mEl = document.querySelector('input[name=cmode]:checked'), mode = mEl ? mEl.value : 'both';
+    cmode = mode;
+    if (mode === 'speech') {                           // só fala: não abre o microfone da afinação
+      var AC0 = window.AudioContext || window.webkitAudioContext;
+      try { actx = new AC0(); if (actx.resume) actx.resume(); } catch (e) {}
+      keepAwake();
+      connect(code); startLyrics();
+      return;
+    }
+    startMic().then(function () { connect(code); if (mode === 'both') startLyrics(); }).catch(function (e) { showErr(micError(e)); });
   });
 
   $('btnYt').addEventListener('click', function () {
